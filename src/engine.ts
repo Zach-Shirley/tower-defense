@@ -39,7 +39,7 @@ export const BUGS: Record<BugKind, { name: string; hp: number; speed: number; re
   beetle: { name: 'Beetle', hp: 70, speed: 0.9, reward: 9, armor: 3, slowable: true },
   snail: { name: 'Snail', hp: 150, speed: 0.55, reward: 14, armor: 0, slowable: false },
   wasp: { name: 'Wasp', hp: 32, speed: 2.3, reward: 6, armor: 0, slowable: true },
-  queen: { name: 'Queen Beetle', hp: 900, speed: 0.6, reward: 80, armor: 6, slowable: true },
+  queen: { name: 'Queen Beetle', hp: 760, speed: 0.6, reward: 80, armor: 4, slowable: true },
 };
 
 export interface MapDef { name: string; path: [number, number][] }

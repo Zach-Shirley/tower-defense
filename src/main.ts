@@ -268,7 +268,7 @@ function tapCell(cx: number, cy: number) {
   if (tw) { selected = selected === tw ? null : tw; sfx('click'); towerPanel(); return; }
   if (selected) { selected = null; towerPanel(); return; }
   if (!pick) return;
-  if (!game.canBuild(cx, cy)) { sfx('nope'); return; }
+  if (!game.canBuild(cx, cy)) { sfx('nope'); banner("Can't build there"); return; }
   if (game.coins < TOWERS[pick].levels[0].cost) { sfx('nope'); banner('Not enough coins'); return; }
   game.build(pick, cx, cy); sfx('build');
   fx.push({ kind: 'puff', x: (cx + 0.5) * CELL, y: (cy + 0.5) * CELL, color: '255,255,255', age: 0, max: 0.35 });
@@ -277,6 +277,8 @@ function tapCell(cx: number, cy: number) {
 function choose(kind: TowerKind) { pick = kind; selected = null; towerPanel(); syncBar(); }
 function upgrade() {
   if (!selected) return;
+  const cost = game.upgradeCost(selected);
+  if (cost !== null && game.coins < cost) { sfx('nope'); banner('Not enough coins'); return; }
   if (game.upgrade(selected)) { sfx('upgrade'); fx.push({ kind: 'text', x: (selected.cx + 0.5) * CELL, y: selected.cy * CELL, text: 'Upgraded!', color: '#fff', age: 0, max: 0.9 }); }
   else sfx('nope');
   towerPanel(); hud();
@@ -296,10 +298,12 @@ function towerPanel() {
   const T = TOWERS[selected.kind], S = T.levels[selected.level], up = game.upgradeCost(selected);
   $('tp-name').textContent = `${T.name} · level ${selected.level + 1}`;
   const stat = (s: typeof S) => selected!.kind === 'honey' ? `slows ${Math.round(s.slow * 100)}%, range ${s.range}` : selected!.kind === 'zapper' ? `${s.damage} damage, jumps ${s.chain} bugs` : `${s.damage} damage${s.splash ? ' splash' : ''}, range ${s.range}`;
-  $('tp-info').textContent = up === null ? `${stat(S)}. Fully upgraded!` : `${stat(S)} → next: ${stat(T.levels[selected.level + 1])}`;
+  const armorNote = selected.kind === 'squirt' ? ' Shelled bugs shrug off small hits.' : '';
+  $('tp-info').textContent = up === null ? `${stat(S)}. Fully upgraded!${armorNote}` : `${stat(S)} → next: ${stat(T.levels[selected.level + 1])}.${armorNote}`;
   const ub = $<HTMLButtonElement>('tp-up');
   ub.textContent = up === null ? 'Max level' : `Upgrade 🪙${up}`;
-  ub.disabled = up === null || game.coins < up;
+  ub.disabled = up === null;
+  ub.classList.toggle('cant', up !== null && game.coins < up);
   $('tp-sell').textContent = `Sell +${game.sellValue(selected)}`;
 }
 function syncBar() { for (const b of document.querySelectorAll<HTMLElement>('.tw')) b.setAttribute('aria-pressed', String(b.dataset.kind === pick)); }

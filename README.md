@@ -1,6 +1,6 @@
 # Tower Defense
 
-**Status: Finished (v1.0, December 2026).** Playable on desktop and phones, installable, plays offline.
+**Status: Finished (v1.1, December 2026).** Playable on desktop and phones, installable, plays offline.
 
 A garden tower defense game. Ants, beetles, snails, wasps and a Queen Beetle march along the dirt path toward your picnic basket. Build squirters, pebble catapults, honey pots and bug zappers beside the path to stop all 15 waves.
 
@@ -38,6 +38,7 @@ Vite and TypeScript with no runtime dependencies, drawn on a 2D canvas. `src/eng
 
 - `npm test` (8 tests): paths run in straight lines from edge to edge with plenty of grass to build on; building, refusing the path and taken cells, upgrading and selling; waves grow and every fifth has a Queen; with no gadgets the picnic is lost; honey slows bugs; sending a wave early pays a bonus; a plain build-and-upgrade strategy beats all 15 waves on every map (keeping 10–15 slices); two squirters alone are not enough.
 - Headless Chromium (Playwright): how-to, menu, building with clicks and with the keyboard, refusing a path cell, waves at ×2, the gadget panel with upgrade and sell, a strong defence holding several live waves, pause, a win (stars saved on the menu, Space can't press an end-screen button) and a loss, and phone portrait (sideways board) and landscape with touch building. The board is kept clear of the gadget bar on every screen. No console errors.
+- Haiku play-test on the live site (real clicks, keyboard, phone portrait and landscape with touch). It found that the Upgrade button looked enabled when you couldn't afford it, that the first Queen Beetle wave was a sharp spike that the Squirter barely scratched, and that a tap on the path gave no message. v1.1 fixes all three: "Not enough coins" and "Can't build there" messages, a weaker first Queen (armor 4, less health), and armor explained in the how-to and gadget panel.
 - Not tested: real phones and how the music sounds on phone speakers.
 
 ## Known limitations

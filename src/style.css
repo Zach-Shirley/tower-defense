@@ -121,3 +121,6 @@ html, body { margin: 0; height: 100%; background: #2f4a26; overflow: hidden; tou
 .banner { top: 30%; }
 @media (max-width: 640px) { .tw { grid-template-columns: 30px; padding: 4px 8px; justify-items: center; } .tw canvas { grid-row: auto; width: 30px; height: 30px; } .tw b { display: none; } .tw kbd { display: none; } .hud .pill { padding: 6px 10px; } .hud .lbl.hide-narrow { display: none; } }
 @media (max-height: 520px) { .tw canvas { width: 26px; height: 26px; } .tw { padding: 3px 8px 3px 4px; } .panel-tower { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 56px); } .map-btn em { display: none; } }
+
+.panel-tower .btn.cant { opacity: .5; filter: grayscale(.7); }
+.panel-tower .btn:disabled { opacity: .45; filter: grayscale(1); cursor: default; }
