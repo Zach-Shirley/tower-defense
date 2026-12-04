@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#2f4a26" />
+    <meta name="description" content="Tower Defense: garden bugs march toward your picnic. Build squirters, catapults, honey pots and bug zappers to stop all 15 waves." />
+    <meta property="og:title" content="Tower Defense" />
+    <meta property="og:description" content="A garden tower defense game: stop the bug parade before it reaches the picnic basket." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>Tower Defense</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div class="hud" id="hud" hidden>
+      <div class="pill" id="lives-pill">🧺 <b id="lives">20</b></div>
+      <div class="pill">🪙 <b id="coins">0</b></div>
+      <div class="pill"><span class="lbl hide-narrow">Wave</span> <b id="wave">0</b><span class="lbl">/15</span></div>
+      <div class="spacer"></div>
+      <button class="pill wave-btn" id="next" type="button">▶ <span class="lbl hide-narrow" style="color:inherit">Wave</span></button>
+      <button class="pill" id="speed" type="button" aria-pressed="false" aria-label="Double speed">×2</button>
+      <button class="pill btn-pause" id="pause" type="button" aria-label="Pause">❚❚</button>
+    </div>
+    <div class="bar" id="bar" hidden></div>
+    <div class="panel-tower" id="tower-panel" hidden>
+      <h3 id="tp-name"></h3>
+      <p id="tp-info"></p>
+      <div class="row">
+        <button class="btn primary" id="tp-up" type="button">Upgrade</button>
+        <button class="btn" id="tp-sell" type="button">Sell</button>
+        <button class="btn" id="tp-close" type="button" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="banner" id="banner"></div>
+
+    <section class="overlay" id="menu">
+      <div class="panel">
+        <h1 class="logo">Tower <span>Defense</span></h1>
+        <p class="tag">Garden bugs are marching to your picnic! Build gadgets by the path to stop all 15 waves.</p>
+        <div class="maps" id="maps"></div>
+        <button class="btn" id="how-btn" type="button">How to play</button>
+        <div class="toggles">
+          <button class="chip" id="music-btn" type="button" aria-pressed="true">♪ Music</button>
+          <button class="chip" id="sfx-btn" type="button" aria-pressed="true">🔊 Sound</button>
+        </div>
+        <p class="records" id="records"></p>
+      </div>
+    </section>
+
+    <section class="overlay" id="how" hidden>
+      <div class="panel">
+        <h2>How to play</h2>
+        <ul class="how">
+          <li>Bugs walk the dirt path to your <b>picnic basket</b> 🧺. Each one that gets there eats a slice (the Queen eats 5). Lose all 20 and the picnic's over.</li>
+          <li>Pick a gadget at the bottom, then tap the grass to build it. Popping bugs earns <b>coins</b> 🪙.</li>
+          <li><b>Squirter</b>: quick shots. <b>Pebble Catapult</b>: splashes groups. <b>Honey Pot</b>: slows bugs nearby (snails don't care). <b>Bug Zapper</b>: sparks jump from bug to bug.</li>
+          <li>Tap a gadget to <b>upgrade</b> it (twice) or <b>sell</b> it. Beetles have tough shells: small hits do less.</li>
+          <li>Press <b>▶ Wave</b> to send the next wave. Sending it early earns bonus coins. <b>×2</b> speeds things up.</li>
+          <li>Keys: <b>1–4</b> pick a gadget, <b>arrows</b> move, <b>Space</b> builds or selects, <b>U</b> upgrades, <b>X</b> sells, <b>N</b> next wave, <b>F</b> speed, <b>Esc</b> pauses.</li>
+        </ul>
+        <button class="btn primary" id="how-close" type="button">Got it</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="paused" hidden>
+      <div class="panel">
+        <h2>Paused</h2>
+        <button class="btn primary" id="resume" type="button">Resume</button>
+        <button class="btn" id="restart" type="button">Restart map</button>
+        <button class="btn" id="quit" type="button">Main menu</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="end" hidden>
+      <div class="panel">
+        <h2 id="end-title">Picnic saved!</h2>
+        <p class="end-score" id="end-score"></p>
+        <p class="tag" id="end-text"></p>
+        <button class="btn primary" id="end-primary" type="button">Play again</button>
+        <button class="btn" id="end-secondary" type="button">Menu</button>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
