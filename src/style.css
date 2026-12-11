@@ -124,3 +124,6 @@ html, body { margin: 0; height: 100%; background: #2f4a26; overflow: hidden; tou
 
 .panel-tower .btn.cant { opacity: .5; filter: grayscale(.7); }
 .panel-tower .btn:disabled { opacity: .45; filter: grayscale(1); cursor: default; }
+
+/* narrow phones: every button in the top bar has to fit */
+@media (max-width: 430px) { .hud { gap: 4px; left: 6px; right: 6px; } .hud .pill { padding: 6px 8px; gap: 4px; } .hud .pill b { font-size: 16px; } .hud button.pill { min-width: 40px; min-height: 40px; justify-content: center; } .hud .spacer { min-width: 0; } }
