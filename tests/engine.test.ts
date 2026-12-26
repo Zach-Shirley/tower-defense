@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUGS, CELL, COLS, Game, LIVES, MAPS, ROWS, START_COINS, TOWERS, WAVES, waveGroups, type TowerKind } from '../src/engine';
+import { load, store } from '../src/store';
 
 const DT = 1 / 30;
 /** How much path a tower at (cx, cy) with this range would cover. */
@@ -95,6 +96,16 @@ describe('waves', () => {
     const c = g.coins; g.startWave();
     expect(g.coins).toBeGreaterThan(c);
   });
+  it('an early wave keeps the clear bonus of the wave it cuts short', () => {
+    const g = new Game(MAPS[0]);
+    g.startWave(); while (g.spawning) g.step(DT);
+    expect(g.bugs.length).toBeGreaterThan(0);
+    const c = g.coins; g.startWave();
+    expect(g.coins - c).toBe(5 + 2);                        // the early bonus for wave 2
+    while (g.spawning) g.step(DT);
+    g.bugs.length = 0; const d = g.coins; g.step(DT);
+    expect(g.coins - d).toBe((10 + 1 * 2) + (10 + 2 * 2));  // both clear bonuses
+  });
 });
 
 describe('a whole game', () => {
@@ -113,4 +124,17 @@ describe('a whole game', () => {
     expect(g.won).toBe(false);
     expect(LIVES).toBe(20);
   }, 120000);
+});
+
+describe('saving', () => {
+  it('blocked storage reads as empty and never throws', () => {
+    const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('blocked'); } });
+    try {
+      expect(load('x')).toBeNull();
+      expect(() => store('x', '1')).not.toThrow();
+    } finally {
+      if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete (globalThis as Record<string, unknown>).localStorage;
+    }
+  });
 });

@@ -134,11 +134,12 @@ export class Game {
     this.coins += this.sellValue(t);
     this.towers.splice(this.towers.indexOf(t), 1);
   }
-  /** Start the next wave. Calling it early (while bugs are still out) pays a bonus. */
+  /** Start the next wave. Calling it early (while bugs are still out) pays a bonus; the current wave's clear bonus is kept and paid once the field is clear. */
   startWave() {
     if (this.over || this.wave >= WAVES) return false;
     if (this.waveRunning && this.spawnQ.length) return false;   // still spawning
     const early = this.bugs.length > 0;
+    if (early) this.owed += this.clearBonus();
     this.wave++;
     this.waveRunning = true;
     let t = this.clock + 0.3;
@@ -151,6 +152,8 @@ export class Game {
     this.events.push({ type: 'wave', n: this.wave });
     return true;
   }
+  private owed = 0;   // clear bonuses of waves cut short by an early call
+  private clearBonus() { return 10 + this.wave * 2; }
   get spawning() { return this.spawnQ.length > 0; }
 
   step(dt: number) {
@@ -233,7 +236,7 @@ export class Game {
     // wave finished?
     if (this.waveRunning && !this.spawnQ.length && !this.bugs.length) {
       this.waveRunning = false;
-      const bonus = 10 + this.wave * 2;
+      const bonus = this.clearBonus() + this.owed; this.owed = 0;
       this.coins += bonus;
       this.events.push({ type: 'waveClear', n: this.wave, bonus });
       if (this.wave >= WAVES) { this.over = true; this.won = true; this.events.push({ type: 'win' }); }

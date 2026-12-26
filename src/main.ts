@@ -1,14 +1,15 @@
 import './style.css';
 import { BUGS, CELL, COLS, Game, H as WH, MAPS, ROWS, TOWERS, TOWER_KINDS, W as WW, WAVES, type Bug, type BugKind, type Tower, type TowerKind } from './engine';
 import { getPrefs, setBusy, setMusic, setSfx, sfx, unlock } from './audio';
+import { load, store } from './store';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const cv = $<HTMLCanvasElement>('scene');
 const mainG = cv.getContext('2d')!;
 let g = mainG;   // drawing helpers draw on g; the gadget buttons borrow it for their little pictures
 const K = 'tower-defense';
-const stars = (i: number) => Number(localStorage.getItem(`${K}.stars.${i}`) || 0);
-const bestWave = (i: number) => Number(localStorage.getItem(`${K}.wave.${i}`) || 0);
+const stars = (i: number) => Number(load(`${K}.stars.${i}`) || 0);
+const bestWave = (i: number) => Number(load(`${K}.wave.${i}`) || 0);
 
 let mapIdx = 0;
 let game = new Game(MAPS[0]);
@@ -313,7 +314,7 @@ function buildBar() {
     const b = document.createElement('button');
     b.className = 'tw'; b.type = 'button'; b.dataset.kind = k; b.title = TOWERS[k].blurb;
     b.innerHTML = `<canvas width="68" height="68"></canvas><b>${TOWERS[k].name}</b><em>🪙${TOWERS[k].levels[0].cost}</em><kbd>${i + 1}</kbd>`;
-    b.addEventListener('click', () => { unlock(); sfx('click'); choose(k); });
+    b.addEventListener('click', () => { unlock(); sfx('click'); choose(k); b.blur(); });
     bar.appendChild(b);
     // a little picture of the gadget
     const cg = b.querySelector('canvas')!.getContext('2d')!;
@@ -344,9 +345,9 @@ function start(i = mapIdx) {
 function endGame(won: boolean) {
   state = 'over'; setBusy(false); selected = null; towerPanel();
   const st = game.stars, prevStars = stars(mapIdx), prevWave = bestWave(mapIdx);
-  if (st > prevStars) localStorage.setItem(`${K}.stars.${mapIdx}`, String(st));
+  if (st > prevStars) store(`${K}.stars.${mapIdx}`, String(st));
   const reached = won ? WAVES : Math.max(0, game.wave - 1);
-  if (reached > prevWave) localStorage.setItem(`${K}.wave.${mapIdx}`, String(reached));
+  if (reached > prevWave) store(`${K}.wave.${mapIdx}`, String(reached));
   sfx(won ? 'win' : 'lose');
   setTimeout(() => {
     $('end-title').textContent = won ? 'Picnic saved!' : 'The bugs ate the picnic!';
@@ -395,7 +396,7 @@ $('maps').addEventListener('click', e => {
 
 const click = (id: string, fn: () => void) => $(id).addEventListener('click', () => { unlock(); sfx('click'); fn(); });
 click('how-btn', () => show('how'));
-click('how-close', () => { localStorage.setItem(`${K}.seenHow`, '1'); openMenu(); });
+click('how-close', () => { store(`${K}.seenHow`, '1'); openMenu(); });
 click('pause', pause);
 click('resume', resume);
 click('restart', () => start());
@@ -440,7 +441,7 @@ addEventListener('keydown', e => {
   if (k === 'escape' || k === 'p') {
     if (state === 'play') return pause();
     if (state === 'paused') return resume();
-    if (k === 'escape' && !$('how').hidden) { localStorage.setItem(`${K}.seenHow`, '1'); return openMenu(); }
+    if (k === 'escape' && !$('how').hidden) { store(`${K}.seenHow`, '1'); return openMenu(); }
     if (k === 'escape' && !$('end').hidden) return openMenu();
   }
   if (!$('end').hidden && k === 'enter' && document.activeElement === document.body) { e.preventDefault(); $('end-primary').click(); }
@@ -451,7 +452,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('blur', () => pause());
 
 buildBar();
-if (!localStorage.getItem(`${K}.seenHow`)) { openMenu(); show('how'); } else openMenu();
+if (!load(`${K}.seenHow`)) { openMenu(); show('how'); } else openMenu();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}));
