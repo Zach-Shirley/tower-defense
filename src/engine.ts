@@ -7,30 +7,42 @@ export const LIVES = 20, START_COINS = 120, WAVES = 15;
 
 export type TowerKind = 'squirt' | 'catapult' | 'honey' | 'zapper';
 export const TOWER_KINDS: TowerKind[] = ['squirt', 'catapult', 'honey', 'zapper'];
-export interface TowerStats { cost: number; range: number; damage: number; rate: number; splash: number; slow: number; chain: number }
-// stats per level (index 0..2); cost is what that level costs to buy / upgrade to
-export const TOWERS: Record<TowerKind, { name: string; blurb: string; levels: TowerStats[] }> = {
+export interface TowerStats { cost: number; range: number; damage: number; rate: number; splash: number; slow: number; chain: number; targets?: number; sticksSnails?: boolean }
+export interface TowerForm extends TowerStats { name: string; blurb: string }
+// stats for the first two levels; the last upgrade is a choice between two forms. cost is what that step costs to buy / upgrade to
+export const TOWERS: Record<TowerKind, { name: string; blurb: string; levels: TowerStats[]; forms: [TowerForm, TowerForm] }> = {
   squirt: { name: 'Squirter', blurb: 'Quick water shots', levels: [
     { cost: 50, range: 2.3, damage: 6, rate: 3, splash: 0, slow: 0, chain: 0 },
     { cost: 45, range: 2.6, damage: 10, rate: 3.6, splash: 0, slow: 0, chain: 0 },
-    { cost: 80, range: 2.9, damage: 16, rate: 4.4, splash: 0, slow: 0, chain: 0 },
+  ], forms: [
+    { name: 'Power Hose', blurb: 'Hard, long shots. Cracks shells.', cost: 80, range: 3.5, damage: 38, rate: 1.7, splash: 0, slow: 0, chain: 0 },
+    { name: 'Sprinkler', blurb: 'Sprays 3 bugs at once.', cost: 80, range: 2.6, damage: 13, rate: 3.4, splash: 0, slow: 0, chain: 0, targets: 3 },
   ] },
   catapult: { name: 'Pebble Catapult', blurb: 'Splash hits groups', levels: [
     { cost: 80, range: 3, damage: 16, rate: 0.7, splash: 0.95, slow: 0, chain: 0 },
     { cost: 70, range: 3.3, damage: 28, rate: 0.8, splash: 1.1, slow: 0, chain: 0 },
-    { cost: 120, range: 3.6, damage: 46, rate: 0.9, splash: 1.25, slow: 0, chain: 0 },
+  ], forms: [
+    { name: 'Big Boulder', blurb: 'One huge rock. Slow, but crushing.', cost: 120, range: 3.6, damage: 100, rate: 0.45, splash: 1.2, slow: 0, chain: 0 },
+    { name: 'Pebble Shower', blurb: 'Throws 3 pebbles at 3 places.', cost: 120, range: 3.4, damage: 25, rate: 0.9, splash: 1, slow: 0, chain: 0, targets: 3 },
   ] },
   honey: { name: 'Honey Pot', blurb: 'Slows bugs nearby', levels: [
     { cost: 60, range: 1.8, damage: 1.5, rate: 1.5, splash: 1.8, slow: 0.45, chain: 0 },
     { cost: 50, range: 2.1, damage: 3, rate: 1.5, splash: 2.1, slow: 0.55, chain: 0 },
-    { cost: 80, range: 2.4, damage: 5, rate: 1.5, splash: 2.4, slow: 0.62, chain: 0 },
+  ], forms: [
+    { name: 'Extra Sticky', blurb: 'Slows more bugs, even snails.', cost: 80, range: 2.6, damage: 3, rate: 1.5, splash: 2.6, slow: 0.65, chain: 0, sticksSnails: true },
+    { name: 'Hot Honey', blurb: 'Burns every bug it slows.', cost: 80, range: 2.1, damage: 14, rate: 1.5, splash: 2.1, slow: 0.5, chain: 0 },
   ] },
   zapper: { name: 'Bug Zapper', blurb: 'Sparks jump bug to bug', levels: [
     { cost: 130, range: 3.4, damage: 20, rate: 0.9, splash: 0, slow: 0, chain: 3 },
     { cost: 110, range: 3.7, damage: 32, rate: 1, splash: 0, slow: 0, chain: 4 },
-    { cost: 170, range: 4, damage: 50, rate: 1.1, splash: 0, slow: 0, chain: 5 },
+  ], forms: [
+    { name: 'Long Chain', blurb: 'Jumps through 8 bugs in a row.', cost: 170, range: 3.8, damage: 44, rate: 1.1, splash: 0, slow: 0, chain: 8 },
+    { name: 'Big Bolt', blurb: 'One giant zap at the toughest bug.', cost: 170, range: 4.4, damage: 190, rate: 0.9, splash: 0, slow: 0, chain: 1 },
   ] },
 };
+/** What a gadget does right now. */
+export const statsOf = (t: { kind: TowerKind; level: number; form: number }): TowerStats => t.level < 2 ? TOWERS[t.kind].levels[t.level] : TOWERS[t.kind].forms[t.form];
+export const towerName = (t: { kind: TowerKind; level: number; form: number }) => t.level < 2 ? TOWERS[t.kind].name : TOWERS[t.kind].forms[t.form].name;
 export const SELL_BACK = 0.7;
 
 export type BugKind = 'ant' | 'beetle' | 'snail' | 'wasp' | 'queen';
@@ -51,11 +63,11 @@ export const MAPS: MapDef[] = [
 ];
 
 export interface Bug { id: number; kind: BugKind; hp: number; maxHp: number; d: number; slow: number; slowFor: number; x: number; y: number; hitFlash: number }
-export interface Tower { id: number; kind: TowerKind; cx: number; cy: number; level: number; cool: number; spent: number; aim: number }
-export interface Shot { kind: TowerKind; x: number; y: number; tx: number; ty: number; target: number; damage: number; splash: number; t: number; dur: number; sx: number; sy: number }
+export interface Tower { id: number; kind: TowerKind; cx: number; cy: number; level: number; form: number; cool: number; spent: number; aim: number }
+export interface Shot { kind: TowerKind; form: number; x: number; y: number; tx: number; ty: number; target: number; damage: number; splash: number; t: number; dur: number; sx: number; sy: number }
 export type Event =
-  | { type: 'shoot'; kind: TowerKind; x: number; y: number } | { type: 'hit'; kind: TowerKind; x: number; y: number; r: number }
-  | { type: 'zap'; points: [number, number][] } | { type: 'pop'; bug: BugKind; x: number; y: number; reward: number }
+  | { type: 'shoot'; kind: TowerKind; x: number; y: number } | { type: 'hit'; kind: TowerKind; form: number; x: number; y: number; r: number }
+  | { type: 'zap'; points: [number, number][]; form: number } | { type: 'pop'; bug: BugKind; x: number; y: number; reward: number }
   | { type: 'leak'; bug: BugKind; lives: number } | { type: 'wave'; n: number } | { type: 'waveClear'; n: number; bonus: number }
   | { type: 'win' } | { type: 'lose' };
 
@@ -117,15 +129,16 @@ export class Game {
     const cost = TOWERS[kind].levels[0].cost;
     if (this.over || !this.canBuild(cx, cy) || this.coins < cost) return null;
     this.coins -= cost;
-    const t: Tower = { id: this.nextId++, kind, cx, cy, level: 0, cool: 0.2, spent: cost, aim: 0 };
+    const t: Tower = { id: this.nextId++, kind, cx, cy, level: 0, form: -1, cool: 0.2, spent: cost, aim: 0 };
     this.towers.push(t);
     return t;
   }
-  upgradeCost(t: Tower) { return t.level >= 2 ? null : TOWERS[t.kind].levels[t.level + 1].cost; }
-  upgrade(t: Tower) {
+  upgradeCost(t: Tower) { return t.level >= 2 ? null : t.level === 1 ? TOWERS[t.kind].forms[0].cost : TOWERS[t.kind].levels[t.level + 1].cost; }
+  /** The last upgrade turns the gadget into one of its two forms. */
+  upgrade(t: Tower, form = 0) {
     const c = this.upgradeCost(t);
     if (c === null || this.coins < c || this.over) return false;
-    this.coins -= c; t.spent += c; t.level++;
+    this.coins -= c; t.spent += c; t.level++; if (t.level === 2) t.form = form;
     return true;
   }
   sellValue(t: Tower) { return Math.floor(t.spent * SELL_BACK); }
@@ -182,19 +195,20 @@ export class Game {
     for (const t of this.towers) {
       t.cool -= dt;
       if (t.cool > 0) continue;
-      const S = TOWERS[t.kind].levels[t.level];
+      const S = statsOf(t);
       const tx = (t.cx + 0.5) * CELL, ty = (t.cy + 0.5) * CELL, range = S.range * CELL;
       const inRange = this.bugs.filter(b => Math.hypot(b.x - tx, b.y - ty) <= range);
       if (!inRange.length) continue;
       t.cool = 1 / S.rate;
       if (t.kind === 'honey') {
         // a sticky pulse: slows and nibbles everything nearby
-        for (const b of inRange) { this.damage(b, S.damage); if (BUGS[b.kind].slowable) { b.slow = Math.max(b.slow, S.slow); b.slowFor = 1.2; } }
-        this.events.push({ type: 'hit', kind: 'honey', x: tx, y: ty, r: range });
+        for (const b of inRange) { this.damage(b, S.damage); if (BUGS[b.kind].slowable || S.sticksSnails) { b.slow = Math.max(b.slow, S.slow); b.slowFor = 1.2; } }
+        this.events.push({ type: 'hit', kind: 'honey', form: t.form, x: tx, y: ty, r: range });
         continue;
       }
-      // aim at the bug furthest along
-      const target = inRange.reduce((a, b) => (b.d > a.d ? b : a));
+      // aim at the bug furthest along (the Big Bolt picks the toughest one instead)
+      inRange.sort((a, b) => b.d - a.d);
+      const target = t.kind === 'zapper' && t.form === 1 ? inRange.reduce((a, b) => (b.hp > a.hp ? b : a)) : inRange[0];
       t.aim = Math.atan2(target.y - ty, target.x - tx);
       if (t.kind === 'zapper') {
         const pts: [number, number][] = [[tx, ty]];
@@ -207,16 +221,18 @@ export class Game {
           cur = this.bugs.filter(b => !hit.has(b.id) && Math.hypot(b.x - from.x, b.y - from.y) < CELL * 1.8)
             .sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y))[0];
         }
-        this.events.push({ type: 'zap', points: pts });
+        this.events.push({ type: 'zap', points: pts, form: t.form });
         continue;
       }
       // squirter and catapult throw something that takes time to arrive
       const dur = t.kind === 'squirt' ? 0.15 : 0.55;
-      let aimX = target.x, aimY = target.y;
-      if (t.kind === 'catapult') {   // lead the target a little
-        const p = this.at(target.d + BUGS[target.kind].speed * CELL * (1 - target.slow) * dur); aimX = p.x; aimY = p.y;
+      for (const q of inRange.slice(0, S.targets ?? 1)) {
+        let aimX = q.x, aimY = q.y;
+        if (t.kind === 'catapult') {   // lead the target a little
+          const p = this.at(q.d + BUGS[q.kind].speed * CELL * (1 - q.slow) * dur); aimX = p.x; aimY = p.y;
+        }
+        this.shots.push({ kind: t.kind, form: t.form, x: tx, y: ty, sx: tx, sy: ty, tx: aimX, ty: aimY, target: q.id, damage: S.damage, splash: S.splash * CELL, t: 0, dur });
       }
-      this.shots.push({ kind: t.kind, x: tx, y: ty, sx: tx, sy: ty, tx: aimX, ty: aimY, target: target.id, damage: S.damage, splash: S.splash * CELL, t: 0, dur });
       this.events.push({ type: 'shoot', kind: t.kind, x: tx, y: ty });
     }
     // shots
@@ -227,10 +243,10 @@ export class Game {
       s.x = s.sx + (s.tx - s.sx) * k; s.y = s.sy + (s.ty - s.sy) * k;
       if (k < 1) continue;
       this.shots.splice(this.shots.indexOf(s), 1);
-      if (s.kind === 'squirt') { const b = this.bugs.find(q => q.id === s.target); if (b) this.damage(b, s.damage); this.events.push({ type: 'hit', kind: 'squirt', x: s.tx, y: s.ty, r: 6 }); }
+      if (s.kind === 'squirt') { const b = this.bugs.find(q => q.id === s.target); if (b) this.damage(b, s.damage); this.events.push({ type: 'hit', kind: 'squirt', form: s.form, x: s.tx, y: s.ty, r: 6 }); }
       else {
         for (const b of this.bugs.filter(q => Math.hypot(q.x - s.tx, q.y - s.ty) <= s.splash)) this.damage(b, s.damage);
-        this.events.push({ type: 'hit', kind: 'catapult', x: s.tx, y: s.ty, r: s.splash });
+        this.events.push({ type: 'hit', kind: 'catapult', form: s.form, x: s.tx, y: s.ty, r: s.splash });
       }
     }
     // wave finished?

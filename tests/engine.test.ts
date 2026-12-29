@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUGS, CELL, COLS, Game, LIVES, MAPS, ROWS, START_COINS, TOWERS, WAVES, waveGroups, type TowerKind } from '../src/engine';
+import { BUGS, CELL, COLS, Game, LIVES, MAPS, ROWS, START_COINS, TOWERS, TOWER_KINDS, WAVES, statsOf, waveGroups, type BugKind, type TowerKind } from '../src/engine';
 import { load, store } from '../src/store';
 
 const DT = 1 / 30;
@@ -66,6 +66,44 @@ describe('building', () => {
     const before = g.coins; g.sell(t);
     expect(g.coins).toBe(before + Math.floor((50 + 45) * 0.7));
     expect(g.towers.length).toBe(0);
+  });
+});
+
+describe('the last upgrade', () => {
+  it('is a choice of two forms at the same price', () => {
+    for (const k of TOWER_KINDS) for (const form of [0, 1]) {
+      const g = new Game(MAPS[0]); g.coins = 2000;
+      const t = g.build(k, 1, 1)!;
+      g.upgrade(t); expect(t.form).toBe(-1);
+      const c = g.coins, price = g.upgradeCost(t)!;
+      expect(g.upgrade(t, form)).toBe(true);
+      expect(c - g.coins).toBe(price); expect(t.form).toBe(form);
+      expect(statsOf(t)).toBe(TOWERS[k].forms[form]);
+      expect(TOWERS[k].forms[0].cost).toBe(TOWERS[k].forms[1].cost);
+      expect(g.upgradeCost(t)).toBeNull(); expect(g.upgrade(t, form)).toBe(false);
+    }
+  });
+  const bug = (g: Game, kind: BugKind, d: number, hp = 500) => { const p = g.at(d); g.bugs.push({ id: 1000 + g.bugs.length, kind, hp, maxHp: hp, d, slow: 0, slowFor: 0, x: p.x, y: p.y, hitFlash: 0 }); return g.bugs[g.bugs.length - 1]; };
+  const full = (g: Game, k: TowerKind, form: number) => { g.coins = 2000; const t = g.build(k, 1, 1)!; g.upgrade(t); g.upgrade(t, form); return t; };
+  it('a Sprinkler hits three bugs at once', () => {
+    const g = new Game(MAPS[0]); full(g, 'squirt', 1);
+    const bs = [80, 100, 120, 140].map(d => bug(g, 'ant', d));
+    for (let i = 0; i < 12; i++) g.step(DT);
+    expect(bs.filter(b => b.hp < 500).length).toBe(3);
+  });
+  it('a Big Bolt picks the toughest bug, not the one in front', () => {
+    const g = new Game(MAPS[0]); full(g, 'zapper', 1);
+    const front = bug(g, 'ant', 150), tough = bug(g, 'beetle', 90, 900);
+    for (let i = 0; i < 8; i++) g.step(DT);
+    expect(front.hp).toBe(500); expect(tough.hp).toBeLessThan(900);
+  });
+  it('Extra Sticky slows snails, Hot Honey does not', () => {
+    for (const [form, slowed] of [[0, true], [1, false]] as const) {
+      const g = new Game(MAPS[0]); full(g, 'honey', form);
+      const s = bug(g, 'snail', 100);
+      for (let i = 0; i < 8; i++) g.step(DT);
+      expect(s.slow > 0).toBe(slowed);
+    }
   });
 });
 

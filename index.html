@@ -28,18 +28,25 @@
     <div class="panel-tower" id="tower-panel" hidden>
       <h3 id="tp-name"></h3>
       <p id="tp-info"></p>
+      <div class="forms" id="tp-forms" hidden>
+        <button class="form" type="button"><canvas width="88" height="88"></canvas><b></b><span></span><em></em><kbd>Q</kbd></button>
+        <button class="form" type="button"><canvas width="88" height="88"></canvas><b></b><span></span><em></em><kbd>E</kbd></button>
+      </div>
       <div class="row">
         <button class="btn primary" id="tp-up" type="button">Upgrade</button>
         <button class="btn" id="tp-sell" type="button">Sell</button>
         <button class="btn" id="tp-close" type="button" aria-label="Close">✕</button>
       </div>
     </div>
+    <div class="pill nextup" id="nextup" role="img" hidden></div>
+    <div class="tip" id="tip" role="status" hidden><canvas id="tip-pic" width="88" height="88"></canvas><span id="tip-text"></span></div>
     <div class="banner" id="banner"></div>
 
     <section class="overlay" id="menu">
       <div class="panel">
         <h1 class="logo">Tower <span>Defense</span></h1>
         <p class="tag">Garden bugs are marching to your picnic! Build gadgets by the path to stop all 15 waves.</p>
+        <button class="btn primary" id="play" type="button">▶ Play</button>
         <div class="maps" id="maps"></div>
         <button class="btn" id="how-btn" type="button">How to play</button>
         <div class="toggles">
@@ -53,14 +60,20 @@
     <section class="overlay" id="how" hidden>
       <div class="panel">
         <h2>How to play</h2>
-        <ul class="how">
-          <li>Bugs walk the dirt path to your <b>picnic basket</b> 🧺. Each one that gets there eats a slice (the Queen eats 5). Lose all 20 and the picnic's over.</li>
-          <li>Pick a gadget at the bottom, then tap the grass to build it. Popping bugs earns <b>coins</b> 🪙.</li>
-          <li><b>Squirter</b>: quick shots. <b>Pebble Catapult</b>: splashes groups. <b>Honey Pot</b>: slows bugs nearby (snails don't care). <b>Bug Zapper</b>: sparks jump from bug to bug.</li>
-          <li>Tap a gadget to <b>upgrade</b> it (twice) or <b>sell</b> it. Beetles and the Queen have tough shells, so small hits barely hurt them. Catapults, Zappers and upgraded gadgets crack shells.</li>
-          <li>Press <b>▶ Wave</b> to send the next wave. Sending it early earns bonus coins. <b>×2</b> speeds things up.</li>
-          <li>Keys: <b>1–4</b> pick a gadget, <b>arrows</b> move, <b>Space</b> builds or selects, <b>U</b> upgrades, <b>X</b> sells, <b>N</b> next wave, <b>F</b> speed, <b>Esc</b> pauses.</li>
-        </ul>
+        <div class="how">
+          <p>Build gadgets beside the path. Stop the bugs before they eat your picnic 🧺.</p>
+          <div><canvas data-pic="squirt" width="88" height="88"></canvas><span><b>Squirter</b> fast little shots</span></div>
+          <div><canvas data-pic="catapult" width="88" height="88"></canvas><span><b>Catapult</b> hits groups, cracks shells</span></div>
+          <div><canvas data-pic="honey" width="88" height="88"></canvas><span><b>Honey Pot</b> slows bugs near it</span></div>
+          <div><canvas data-pic="zapper" width="88" height="88"></canvas><span><b>Zapper</b> spark jumps bug to bug</span></div>
+          <div><canvas data-pic="beetle" width="88" height="88"></canvas><span><b>Beetle</b> shell shrugs off small hits</span></div>
+          <div><canvas data-pic="wasp" width="88" height="88"></canvas><span><b>Wasp</b> very fast</span></div>
+          <div><canvas data-pic="snail" width="88" height="88"></canvas><span><b>Snail</b> tough, honey won't stick</span></div>
+          <div><canvas data-pic="queen" width="88" height="88"></canvas><span><b>Queen</b> very tough, eats 5 slices</span></div>
+          <p>Tap a gadget to upgrade it. Its last upgrade is a choice of two.</p>
+          <p>Sending a wave early pays bonus coins.</p>
+          <p class="keys">Keys: <b>1–4</b> pick, <b>arrows</b> move, <b>Space</b> build, <b>U</b> upgrade (<b>Q</b> or <b>E</b> for the last one), <b>X</b> sell, <b>N</b> next wave, <b>F</b> speed, <b>Esc</b> pause.</p>
+        </div>
         <button class="btn primary" id="how-close" type="button">Got it</button>
       </div>
     </section>
