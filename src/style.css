@@ -146,15 +146,16 @@ html, body { margin: 0; height: 100%; background: #2f4a26; overflow: hidden; tou
 .nx canvas { width: 26px; height: 26px; background: #74bb52; border-radius: 8px; margin-right: 3px; }
 @media (max-aspect-ratio: 20/23) { .nextup { top: calc(max(10px, env(safe-area-inset-top)) + 45px); height: 34px; gap: 8px; } }
 @media (max-width: 900px) and (min-aspect-ratio: 20/23) { .nextup .lbl { display: none; } .nextup { padding: 4px 8px; gap: 6px; } }
-/* one short note at a time, at the top of the garden */
-.tip { position: fixed; z-index: 3; left: 50%; top: 62px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(460px, calc(100vw - 20px)); padding: 8px 16px 8px 10px; border-radius: 16px;
-  background: rgba(20, 36, 16, .92); border: 2px solid rgba(255, 208, 74, .75); font-size: 15px; line-height: 1.3; pointer-events: none; animation: tip-in .25s ease-out; }
+/* one short note at a time, in the top bar in place of the next wave */
+.tip:not([hidden]) + .nextup { visibility: hidden; }
+.tip { position: fixed; z-index: 3; top: max(4px, env(safe-area-inset-top)); margin: 0 auto; display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 480px; min-height: 46px; padding: 3px 14px 3px 6px; border-radius: 16px;
+  background: rgba(20, 36, 16, .92); border: 2px solid rgba(255, 208, 74, .75); font-size: 14px; line-height: 1.25; pointer-events: none; animation: tip-in .25s ease-out; }
 .tip[hidden] { display: none; }
 .tip b { color: var(--warm); }
-.tip canvas { width: 40px; height: 40px; flex: none; background: #74bb52; border-radius: 10px; }
+.tip canvas { width: 34px; height: 34px; flex: none; background: #74bb52; border-radius: 10px; }
 .tip canvas[hidden] { display: none; } .tip canvas[hidden] + span { padding-left: 6px; }
-@keyframes tip-in { from { opacity: 0; transform: translate(-50%, -8px); } }
-@media (max-aspect-ratio: 20/23) { .tip { top: 98px; } }
+@keyframes tip-in { from { opacity: 0; transform: translateY(-8px); } }
+@media (max-aspect-ratio: 20/23) { .tip { top: calc(max(10px, env(safe-area-inset-top)) + 43px); font-size: 13px; } }
 .wave-btn.pulse { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(255, 208, 74, .45); transform: scale(1.06); } }
 /* the last upgrade: two forms to pick from */
@@ -171,6 +172,10 @@ html, body { margin: 0; height: 100%; background: #2f4a26; overflow: hidden; tou
 .panel-tower.up { bottom: auto; top: 58px; z-index: 4; }
 @media (max-aspect-ratio: 20/23) { .panel-tower.up { top: 96px; } }
 @media (hover: none) { .form kbd { display: none; } }
-@media (max-height: 520px) { .form { display: grid; grid-template-columns: 40px 1fr; text-align: left; padding: 5px 8px; } .form canvas { width: 38px; height: 38px; grid-row: 1 / 4; } .panel-tower { width: min(440px, calc(100vw - 16px)); padding: 7px 10px; gap: 4px; } .tip { font-size: 13px; padding: 5px 12px 5px 6px; } .tip canvas { width: 32px; height: 32px; } .panel-tower.up, .tip { top: 50px; } }
+@media (max-height: 520px) { .form { display: grid; grid-template-columns: 40px 1fr; text-align: left; padding: 5px 8px; } .form canvas { width: 38px; height: 38px; grid-row: 1 / 4; } .panel-tower { width: min(440px, calc(100vw - 16px)); padding: 7px 10px; gap: 4px; } .tip { font-size: 13px; } .panel-tower.up { top: 50px; } }
 .map-btn svg { width: 100%; border-radius: 8px; margin-bottom: 3px; }
 @media (max-height: 520px) { #menu .panel { grid-template-columns: 1fr 1fr; } #menu .maps { grid-column: 1 / -1; } .map-btn { padding: 5px; } .map-btn svg { height: 44px; } #menu #how-btn { grid-column: auto; } #menu .toggles { grid-column: auto; margin: 0; align-items: center; } }
+
+/* the key numbers get their own corner, and only where there's a keyboard */
+@media (min-width: 641px) and (hover: hover) { .tw { padding-right: 20px; } }
+@media (hover: none) { .tw kbd { display: none; } }

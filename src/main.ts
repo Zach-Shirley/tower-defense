@@ -34,7 +34,7 @@ function resize() {
   rot = H > W * 1.15;
   // leave room for the gadget bar (measured when it's showing)
   const bar = document.getElementById('bar');
-  const top = rot ? 92 : 56, bottom = bar && !bar.hidden ? innerHeight - bar.getBoundingClientRect().top + 8 : (H < 520 ? 64 : 84);
+  const top = !rot ? 56 : H < 640 ? 100 : 134, bottom = bar && !bar.hidden ? innerHeight - bar.getBoundingClientRect().top + 8 : (H < 520 ? 64 : 84);
   if (rot) { S = Math.min((W - 12) / WH, (H - top - bottom) / WW); ox = (W - WH * S) / 2; oy = top + (H - top - bottom - WW * S) / 2; }
   else { S = Math.min((W - 16) / WW, (H - top - bottom) / WH); ox = (W - WW * S) / 2; oy = top + (H - top - bottom - WH * S) / 2; }
 }
@@ -316,9 +316,18 @@ function picture(c: HTMLCanvasElement, kind: BugKind | TowerKind, level = 0, for
 function say(n: Note, now = false) { if (now) { notes = [n]; note = null; noteLeft = 0; } else notes.push(n); }
 /** A note that asked for something goes away once it's been done. */
 function noteDone() { if (note?.until === 'spend') { note = null; $('tip').hidden = true; } }
+/** Notes stand in the top bar, where the next wave is shown, so they never cover the garden. */
+function placeTip() {
+  const t = $('tip');
+  if (rot) { t.style.left = t.style.right = '8px'; return; }
+  t.style.left = `${$('wave').parentElement!.getBoundingClientRect().right + 8}px`;
+  t.style.right = `${innerWidth - $('next').getBoundingClientRect().left + 8}px`;
+}
+addEventListener('resize', placeTip);
 function clearNotes() { notes = []; note = null; noteLeft = 0; $('tip').hidden = true; }
 function tips(dt: number) {
-  if (step === 'build' && game.towers.length) { step = 'wave'; say({ icon: null, text: 'Nice! Build one more, or press <b>▶ Wave</b> when you\'re ready.', secs: 1e9 }, true); }
+  if (step === 'build' && game.towers.length && game.wave) { step = 'watch'; clearNotes(); }   // sent the wave before building
+  else if (step === 'build' && game.towers.length) { step = 'wave'; say({ icon: null, text: 'Nice! Build one more, or press <b>▶ Wave</b> when you\'re ready.', secs: 1e9 }, true); }
   if (selected) { $('tip').hidden = true; return; }   // the gadget panel has the screen; notes wait for it
   if (note) $('tip').hidden = false;
   if (note && (noteLeft -= dt) <= 0) { note = null; $('tip').hidden = true; }
@@ -326,13 +335,13 @@ function tips(dt: number) {
     note = notes.shift()!; noteLeft = note.secs;
     $('tip-text').innerHTML = note.text;
     const c = $<HTMLCanvasElement>('tip-pic'); c.hidden = !note.icon; if (note.icon) picture(c, note.icon);
-    $('tip').hidden = false;
+    placeTip(); $('tip').hidden = false;
   }
 }
 /** Tell the player about any bug they haven't met yet that is in wave n. */
 function lookAhead(n: number) {
   if (step === 'wave') { step = 'watch'; say({ icon: 'ant', text: 'Each bug that reaches the <b>basket</b> eats a slice. Lose all 20 and it\'s over.', secs: 8 }, true); }
-  else if (step === 'watch' && n === 2) { step = 'done'; remember('guide'); say({ icon: null, text: 'You earned coins! Build something new, or <b>tap a gadget</b> to upgrade it.', secs: 9, until: 'spend' }, true); }
+  else if (step === 'watch' && n >= 2) { step = 'done'; remember('guide'); say({ icon: null, text: 'You earned coins! Build something new, or <b>tap a gadget</b> to upgrade it.', secs: 9, until: 'spend' }, true); }
   for (const { kind } of waveGroups(n)) if (BUG_NOTE[kind] && !seen.has(kind)) { remember(kind); say({ icon: kind, text: BUG_NOTE[kind]!, secs: 8 }); }
 }
 /** Three good places for the picked gadget: they see the most path, and aren't side by side. */
