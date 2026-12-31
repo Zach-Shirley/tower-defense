@@ -179,3 +179,16 @@ html, body { margin: 0; height: 100%; background: #2f4a26; overflow: hidden; tou
 /* the key numbers get their own corner, and only where there's a keyboard */
 @media (min-width: 641px) and (hover: hover) { .tw { padding-right: 20px; } }
 @media (hover: none) { .tw kbd { display: none; } }
+
+/* the night picnic */
+.treats { grid-template-columns: repeat(3, 1fr); }
+.treat { padding: 12px 8px; }
+.treat canvas { width: 56px; height: 56px; background: rgba(20, 28, 70, .8); border-radius: 14px; margin-bottom: 4px; }
+.map-cell { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.map-cell .map-btn { flex: 1; }
+.moon { font: inherit; font-size: 13px; font-weight: 800; min-height: 40px; padding: 4px; color: #efeaff; cursor: pointer; border-radius: 12px; border: 1px solid rgba(190, 180, 255, .5); background: #2a2f6e; white-space: nowrap; }
+.moon:hover { filter: brightness(1.25); }
+.moon:focus-visible { outline: 3px solid var(--warm); outline-offset: 2px; }
+#end-again[hidden], #of[hidden] { display: none; }
+@media (max-width: 480px) { #treat .panel { padding: 18px 12px; } .treats { gap: 6px; } .treat { padding: 10px 5px; } .treat b { font-size: 13px; } }
+@media (max-height: 520px) { .treat { display: flex; text-align: center; padding: 8px; } .treat canvas { width: 44px; height: 44px; } .moon { min-height: 32px; } #menu .logo { font-size: 30px; } #menu .panel { gap: 5px; } }

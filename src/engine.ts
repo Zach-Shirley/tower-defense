@@ -45,14 +45,32 @@ export const statsOf = (t: { kind: TowerKind; level: number; form: number }): To
 export const towerName = (t: { kind: TowerKind; level: number; form: number }) => t.level < 2 ? TOWERS[t.kind].name : TOWERS[t.kind].forms[t.form].name;
 export const SELL_BACK = 0.7;
 
-export type BugKind = 'ant' | 'beetle' | 'snail' | 'wasp' | 'queen';
+export type BugKind = 'ant' | 'beetle' | 'snail' | 'wasp' | 'queen' | 'moth';
 export const BUGS: Record<BugKind, { name: string; hp: number; speed: number; reward: number; armor: number; slowable: boolean }> = {
   ant: { name: 'Ant', hp: 22, speed: 1.55, reward: 4, armor: 0, slowable: true },
   beetle: { name: 'Beetle', hp: 70, speed: 0.9, reward: 9, armor: 3, slowable: true },
   snail: { name: 'Snail', hp: 150, speed: 0.55, reward: 14, armor: 0, slowable: false },
   wasp: { name: 'Wasp', hp: 32, speed: 2.3, reward: 6, armor: 0, slowable: true },
   queen: { name: 'Queen Beetle', hp: 760, speed: 0.6, reward: 80, armor: 4, slowable: true },
+  // night only: flies straight to the basket, over the grass
+  moth: { name: 'Moth', hp: 80, speed: 0.8, reward: 8, armor: 0, slowable: true },
 };
+
+// ---------- the night picnic: after wave 15 the same garden can stay out all night ----------
+export type TreatKind = 'slices' | 'coins' | 'squirt' | 'catapult' | 'honey' | 'zapper' | 'range';
+export const TREATS: Record<TreatKind, { name: string; blurb: string }> = {
+  slices: { name: 'Fresh sandwiches', blurb: '6 slices back in the basket' },
+  coins: { name: 'Piggy bank', blurb: 'A pile of coins right now' },
+  squirt: { name: 'Fizzy water', blurb: 'Squirters hit 30% harder' },
+  catapult: { name: 'Heavy pebbles', blurb: 'Catapults hit 30% harder' },
+  honey: { name: 'Runny honey', blurb: 'Honey spreads 20% wider and stings more' },
+  zapper: { name: 'Storm jar', blurb: 'Zappers hit 30% harder' },
+  range: { name: 'Moonlight', blurb: 'Every gadget sees 8% further' },
+};
+export const TREAT_KINDS = Object.keys(TREATS) as TreatKind[];
+export const treatCoins = (wave: number) => 120 + wave * 12;
+/** A garden between two waves, as it is saved. */
+export interface Garden { wave: number; coins: number; lives: number; popped: number; towers: [TowerKind, number, number, number, number, number][]; treats: Partial<Record<TreatKind, number>>; taken: number }
 
 export interface MapDef { name: string; path: [number, number][] }
 // paths are lists of cell corners joined by straight runs; the first and last sit just off the board
@@ -74,6 +92,7 @@ export type Event =
 interface Group { kind: BugKind; count: number; gap: number; delay: number }
 /** The bugs in wave n (1-based). Health grows each wave. */
 export function waveGroups(n: number): Group[] {
+  if (n > WAVES) return nightGroups(n);
   const g: Group[] = [];
   g.push({ kind: 'ant', count: 6 + n * 2, gap: Math.max(0.35, 0.9 - n * 0.03), delay: 0 });
   if (n >= 3) g.push({ kind: 'beetle', count: Math.floor(n / 2) + 1, gap: 1.4, delay: 3 });
@@ -82,7 +101,19 @@ export function waveGroups(n: number): Group[] {
   if (n % 5 === 0) g.push({ kind: 'queen', count: n / 5, gap: 4, delay: 10 });
   return g;
 }
-export const hpScale = (n: number) => Math.pow(1.14, n - 1);
+/** Night waves take turns: a swarm, moths, shells, wings, and queens every fifth. */
+function nightGroups(n: number): Group[] {
+  const k = n - WAVES;
+  switch (k % 5) {
+    case 1: return [{ kind: 'ant', count: 34 + k, gap: 0.26, delay: 0 }, { kind: 'wasp', count: 12 + k, gap: 0.4, delay: 5 }];
+    case 2: return [{ kind: 'beetle', count: 8 + Math.floor(k / 2), gap: 0.9, delay: 0 }, { kind: 'moth', count: 8 + k, gap: 0.8, delay: 4 }];
+    case 3: return [{ kind: 'beetle', count: 12 + Math.floor(k / 2), gap: 0.7, delay: 0 }, { kind: 'snail', count: 7 + Math.floor(k / 2), gap: 1.2, delay: 3 }];
+    case 4: return [{ kind: 'wasp', count: 24 + k, gap: 0.28, delay: 0 }, { kind: 'moth', count: 9 + k, gap: 0.6, delay: 4 }];
+    default: return [{ kind: 'ant', count: 24 + k, gap: 0.35, delay: 0 }, { kind: 'queen', count: 1 + Math.floor(k / 5), gap: 4, delay: 6 }];
+  }
+}
+/** Bugs get tougher every wave, and faster at that once it's night. */
+export const hpScale = (n: number) => Math.pow(1.14, Math.min(n, WAVES) - 1) * Math.pow(1.27, Math.max(0, n - WAVES));
 
 export class Game {
   path: { x: number; y: number }[];
@@ -97,14 +128,19 @@ export class Game {
   wave = 0;            // waves started
   waveRunning = false;
   over = false; won = false;
+  night = false;
+  treats: Partial<Record<TreatKind, number>> = {};
+  taken = 0;           // treats chosen so far
   popped = 0;
   events: Event[] = [];
   private spawnQ: { kind: BugKind; at: number }[] = [];
   private clock = 0;
   private nextId = 1;
+  private straight = 1;   // how much shorter the moths' way is
 
   constructor(public map: MapDef) {
     this.path = map.path.map(([cx, cy]) => ({ x: (cx + 0.5) * CELL, y: (cy + 0.5) * CELL }));
+    const first = this.path[0], end = this.path[this.path.length - 1];
     for (let i = 0; i < this.path.length - 1; i++) {
       const a = this.path[i], b = this.path[i + 1], l = Math.hypot(b.x - a.x, b.y - a.y);
       this.segLen.push(l); this.pathLen += l;
@@ -113,6 +149,55 @@ export class Game {
         if (x >= 0 && x < COLS && y >= 0 && y < ROWS) this.onPath.add(y * COLS + x);
       }
     }
+    this.straight = this.pathLen / Math.hypot(end.x - first.x, end.y - first.y);
+  }
+  /** Where this bug is after going a share d / pathLen of its way. Moths fly straight. */
+  where(kind: BugKind, d: number) {
+    if (kind !== 'moth') return this.at(d);
+    const a = this.path[0], b = this.path[this.path.length - 1], t = Math.min(1, d / this.pathLen);
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  }
+  private pace(b: Bug) { return BUGS[b.kind].speed * CELL * (1 - b.slow) * (b.kind === 'moth' ? this.straight : 1); }
+  /** What a gadget does with the night's treats counted in. */
+  stats(t: Tower): TowerStats {
+    const S = statsOf(t), hard = this.treats[t.kind] ?? 0, far = 1 + 0.08 * (this.treats.range ?? 0) + (t.kind === 'honey' ? 0.2 * hard : 0);
+    return !hard && far === 1 ? S : { ...S, damage: S.damage * (1 + (t.kind === 'honey' ? 0.6 : 0.3) * hard), range: S.range * far };
+  }
+  /** After the last wave of the day: carry on with the same garden. */
+  stayForNight() { if (!this.won || this.night) return false; this.night = true; this.over = false; return true; }
+  /** Treats waiting to be chosen: one at dusk, then one for every second wave cleared. */
+  get treatsDue() { return !this.night || this.over || this.waveRunning ? 0 : 1 + Math.floor((this.wave - WAVES) / 2) - this.taken; }
+  /** Three different treats to choose from. The same moment of the same night always offers the same three. */
+  offer(seed: number): TreatKind[] {
+    const own = new Set<string>(this.towers.map(t => t.kind));
+    const pool = TREAT_KINDS.filter(k => (k in TOWERS ? own.has(k) : k !== 'slices' || this.lives <= LIVES - 3)), out: TreatKind[] = [];
+    let s = (seed * 7919 + this.taken * 104729 + 17) % 2147483647;
+    while (out.length < 3 && pool.length) { s = (s * 16807) % 2147483647; out.push(pool.splice(s % pool.length, 1)[0]); }
+    return out;
+  }
+  take(k: TreatKind) {
+    if (this.treatsDue <= 0) return false;
+    this.taken++; this.treats[k] = (this.treats[k] ?? 0) + 1;
+    if (k === 'slices') this.lives = Math.min(LIVES, this.lives + 6);
+    if (k === 'coins') this.coins += treatCoins(this.wave);
+    return true;
+  }
+  save(): Garden { return { wave: this.wave, coins: this.coins, lives: this.lives, popped: this.popped, towers: this.towers.map(t => [t.kind, t.cx, t.cy, t.level, t.form, t.spent]), treats: { ...this.treats }, taken: this.taken }; }
+  /** A saved garden, at night between two waves. Null if the save makes no sense. */
+  static restore(map: MapDef, raw: string | null): Game | null {
+    try {
+      const s = JSON.parse(raw ?? 'null') as Garden | null, whole = (n: unknown, lo: number, hi: number) => Number.isInteger(n) && (n as number) >= lo && (n as number) <= hi;
+      if (!s || !whole(s.wave, WAVES, 999) || !whole(s.coins, 0, 1e9) || !whole(s.lives, 1, LIVES) || !Array.isArray(s.towers)) return null;
+      const g = new Game(map);
+      for (const [kind, cx, cy, level, form, spent] of s.towers) {
+        if (!TOWER_KINDS.includes(kind) || !whole(level, 0, 2) || !whole(form, level === 2 ? 0 : -1, 1) || !whole(spent, 0, 1e6) || !whole(cx, 0, COLS - 1) || !whole(cy, 0, ROWS - 1) || !g.canBuild(cx, cy)) return null;
+        g.towers.push({ id: g.nextId++, kind, cx, cy, level, form, cool: 0.2, spent, aim: 0 });
+      }
+      for (const k of TREAT_KINDS) if (whole(s.treats?.[k], 1, 999)) g.treats[k] = s.treats[k];
+      g.wave = s.wave; g.coins = s.coins; g.lives = s.lives; g.popped = whole(s.popped, 0, 1e9) ? s.popped : 0; g.taken = whole(s.taken, 0, 999) ? s.taken : 0;
+      g.won = true; g.night = true;
+      return g;
+    } catch { return null; }
   }
   /** Position along the path at distance d. */
   at(d: number) {
@@ -149,7 +234,7 @@ export class Game {
   }
   /** Start the next wave. Calling it early (while bugs are still out) pays a bonus; the current wave's clear bonus is kept and paid once the field is clear. */
   startWave() {
-    if (this.over || this.wave >= WAVES) return false;
+    if (this.over || (this.wave >= WAVES && !this.night) || this.treatsDue > 0) return false;
     if (this.waveRunning && this.spawnQ.length) return false;   // still spawning
     const early = this.bugs.length > 0;
     if (early) this.owed += this.clearBonus();
@@ -181,8 +266,8 @@ export class Game {
     for (const b of [...this.bugs]) {
       b.slowFor = Math.max(0, b.slowFor - dt); if (b.slowFor === 0) b.slow = 0;
       b.hitFlash = Math.max(0, b.hitFlash - dt);
-      b.d += BUGS[b.kind].speed * CELL * (1 - b.slow) * dt;
-      const p = this.at(b.d); b.x = p.x; b.y = p.y;
+      b.d += this.pace(b) * dt;
+      const p = this.where(b.kind, b.d); b.x = p.x; b.y = p.y;
       if (b.d >= this.pathLen) {
         this.bugs.splice(this.bugs.indexOf(b), 1);
         const bite = b.kind === 'queen' ? 5 : 1;
@@ -195,7 +280,7 @@ export class Game {
     for (const t of this.towers) {
       t.cool -= dt;
       if (t.cool > 0) continue;
-      const S = statsOf(t);
+      const S = this.stats(t);
       const tx = (t.cx + 0.5) * CELL, ty = (t.cy + 0.5) * CELL, range = S.range * CELL;
       const inRange = this.bugs.filter(b => Math.hypot(b.x - tx, b.y - ty) <= range);
       if (!inRange.length) continue;
@@ -229,7 +314,7 @@ export class Game {
       for (const q of inRange.slice(0, S.targets ?? 1)) {
         let aimX = q.x, aimY = q.y;
         if (t.kind === 'catapult') {   // lead the target a little
-          const p = this.at(q.d + BUGS[q.kind].speed * CELL * (1 - q.slow) * dur); aimX = p.x; aimY = p.y;
+          const p = this.where(q.kind, q.d + this.pace(q) * dur); aimX = p.x; aimY = p.y;
         }
         this.shots.push({ kind: t.kind, form: t.form, x: tx, y: ty, sx: tx, sy: ty, tx: aimX, ty: aimY, target: q.id, damage: S.damage, splash: S.splash * CELL, t: 0, dur });
       }
@@ -255,7 +340,7 @@ export class Game {
       const bonus = this.clearBonus() + this.owed; this.owed = 0;
       this.coins += bonus;
       this.events.push({ type: 'waveClear', n: this.wave, bonus });
-      if (this.wave >= WAVES) { this.over = true; this.won = true; this.events.push({ type: 'win' }); }
+      if (this.wave === WAVES) { this.over = true; this.won = true; this.events.push({ type: 'win' }); }
     }
   }
   private damage(b: Bug, amount: number) {

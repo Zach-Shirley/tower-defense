@@ -18,7 +18,7 @@
     <div class="hud" id="hud" hidden>
       <div class="pill" id="lives-pill">🧺 <b id="lives">20</b></div>
       <div class="pill">🪙 <b id="coins">0</b></div>
-      <div class="pill"><span class="lbl hide-narrow">Wave</span> <b id="wave">0</b><span class="lbl">/15</span></div>
+      <div class="pill"><span class="lbl hide-narrow">Wave</span> <b id="wave">0</b><span class="lbl" id="of">/15</span></div>
       <div class="spacer"></div>
       <button class="pill wave-btn" id="next" type="button">▶ <span class="lbl hide-narrow" style="color:inherit">Wave</span></button>
       <button class="pill" id="speed" type="button" aria-pressed="false" aria-label="Double speed">×2</button>
@@ -87,12 +87,21 @@
       </div>
     </section>
 
+    <section class="overlay" id="treat" hidden>
+      <div class="panel wide">
+        <h2 id="treat-title"></h2>
+        <p class="tag" id="treat-text"></p>
+        <div class="forms treats" id="treat-cards"></div>
+      </div>
+    </section>
+
     <section class="overlay" id="end" hidden>
       <div class="panel">
         <h2 id="end-title">Picnic saved!</h2>
         <p class="end-score" id="end-score"></p>
         <p class="tag" id="end-text"></p>
         <button class="btn primary" id="end-primary" type="button">Play again</button>
+        <button class="btn" id="end-again" type="button">Play again</button>
         <button class="btn" id="end-secondary" type="button">Menu</button>
       </div>
     </section>

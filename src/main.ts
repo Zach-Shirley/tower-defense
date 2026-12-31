@@ -1,5 +1,5 @@
 import './style.css';
-import { BUGS, CELL, COLS, Game, H as WH, MAPS, ROWS, TOWERS, TOWER_KINDS, W as WW, WAVES, statsOf, towerName, waveGroups, type Bug, type BugKind, type Tower, type TowerKind } from './engine';
+import { BUGS, CELL, COLS, Game, H as WH, MAPS, ROWS, TOWERS, TOWER_KINDS, TREATS, W as WW, WAVES, towerName, treatCoins, waveGroups, type Bug, type BugKind, type Tower, type TowerKind, type TreatKind } from './engine';
 import { getPrefs, setBusy, setMusic, setSfx, sfx, unlock } from './audio';
 import { load, store } from './store';
 
@@ -10,10 +10,13 @@ let g = mainG;   // drawing helpers draw on g; the gadget buttons borrow it for 
 const K = 'tower-defense';
 const stars = (i: number) => Number(load(`${K}.stars.${i}`) || 0);
 const bestWave = (i: number) => Number(load(`${K}.wave.${i}`) || 0);
+// the night picnic: the garden as it was at dusk, the night being played now, and the best night so far
+const dusk = (i: number) => load(`${K}.dusk.${i}`), night = (i: number) => load(`${K}.night.${i}`), bestNight = (i: number) => Number(load(`${K}.nights.${i}`) || 0);
+const nightWave = () => game.wave - WAVES;
 
 let mapIdx = 0;
 let game = new Game(MAPS[0]);
-let state: 'menu' | 'play' | 'paused' | 'over' = 'menu';
+let state: 'menu' | 'play' | 'paused' | 'treat' | 'over' = 'menu';
 let fast = false;
 let pick: TowerKind | null = 'squirt';
 let selected: Tower | null = null;
@@ -84,6 +87,20 @@ function drawBoard() {
   for (let i = -14; i <= 14; i += 7) { g.beginPath(); g.moveTo(ex + i, e.y - 12); g.lineTo(ex + i, e.y + 14); g.stroke(); }
   g.strokeStyle = '#8a5520'; g.lineWidth = 3; g.beginPath(); g.arc(ex, e.y - 12, 14, Math.PI, 0); g.stroke();
   g.fillStyle = '#e8453c'; g.fillRect(ex - 20, e.y - 4, 40, 6); g.fillStyle = '#fff'; for (let i = -18; i < 20; i += 8) g.fillRect(ex + i, e.y - 4, 4, 6);
+}
+/** Moonlight over the grass, with a lamp at every gadget and fireflies about. */
+function drawNight() {
+  g.fillStyle = 'rgba(14, 20, 74, .56)'; g.fillRect(-CELL * 2, 0, WW + CELL * 4, WH);   // same colour as the night around the garden, so only the path ends show
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(196, 190, 235, .26)'; g.lineWidth = CELL * 0.76; g.beginPath(); game.path.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
+  g.globalCompositeOperation = 'lighter';
+  const lamp = (x: number, y: number, r: number, a: number) => { const q = g.createRadialGradient(x, y, 2, x, y, r); q.addColorStop(0, `rgba(255, 196, 96, ${a})`); q.addColorStop(1, 'rgba(255, 170, 60, 0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  for (const t of game.towers) lamp((t.cx + 0.5) * CELL, (t.cy + 0.5) * CELL, CELL * 1.25, 0.34);
+  const e = game.path[game.path.length - 1]; lamp(Math.min(WW - 22, e.x), e.y, CELL * 1.8, 0.36);
+  for (let i = 0; i < 16; i++) {
+    const x = ((i * 173 + 40) % WW) + Math.sin(time * 0.5 + i * 2) * 26, y = ((i * 97 + 30) % WH) + Math.cos(time * 0.4 + i * 3) * 20, a = 0.35 + 0.35 * Math.sin(time * 2.2 + i * 1.7);
+    g.fillStyle = `rgba(214, 255, 120, ${a})`; g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); g.fillStyle = `rgba(190, 255, 90, ${a * 0.3})`; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill();
+  }
+  g.restore();
 }
 const TOWER_COL: Record<TowerKind, string> = { squirt: '#3fa0e8', catapult: '#9a6a3a', honey: '#f2b02a', zapper: '#9a6ae0' };
 function drawTower(kind: TowerKind, level: number, x: number, y: number, aim: number, scale = 1, form = -1) {
@@ -156,6 +173,15 @@ function drawBugShape(k: BugKind, x: number, y: number, a: number, size = 1, wob
       g.fillStyle = shade('#f2c020'); g.beginPath(); g.ellipse(-3, 0, 8, 5, 0, 0, 7); g.fill();
       g.fillStyle = '#222'; g.fillRect(-6, -5, 2.5, 10); g.fillRect(-1, -5, 2.5, 10); g.beginPath(); g.arc(7, 0, 3.5, 0, 7); g.fill();
       break;
+    case 'moth':
+      for (const s of [-1, 1]) {
+        const f = 1 + wob * 0.12;
+        g.fillStyle = slow ? '#e0c060' : '#e6dcff'; g.beginPath(); g.moveTo(3, 0); g.quadraticCurveTo(8, 15 * s * f, -5, 15 * s * f); g.quadraticCurveTo(-13, 9 * s * f, -5, 0); g.fill();
+        g.fillStyle = '#9a7ad0'; g.beginPath(); g.arc(-2, 9 * s * f, 2.8, 0, 7); g.fill();
+        g.strokeStyle = '#e6dcff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(7, s); g.quadraticCurveTo(11, 2 * s, 12, 5 * s); g.stroke();
+      }
+      g.fillStyle = '#6a5290'; g.beginPath(); g.ellipse(0, 0, 8.5, 2.8, 0, 0, 7); g.fill();
+      break;
     case 'queen':
       g.strokeStyle = '#1a1a1a'; g.lineWidth = 3;
       for (const s of [-1, 1]) for (const lx of [-9, 0, 9]) { g.beginPath(); g.moveTo(lx, 0); g.lineTo(lx + wob * s, 19 * s); g.stroke(); }
@@ -171,7 +197,9 @@ function drawBugShape(k: BugKind, x: number, y: number, a: number, size = 1, wob
 function drawBug(b: Bug) {
   const k = b.kind, wob = Math.sin(time * 18 + b.id) * 1.5;
   // which way is it walking?
-  const ahead = game.at(b.d + 4), a = Math.atan2(ahead.y - b.y, ahead.x - b.x);
+  const ahead = game.where(k, b.d + 4), a = Math.atan2(ahead.y - b.y, ahead.x - b.x);
+  if (k === 'moth') { g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(b.x + 8, b.y + 12, 8, 5, 0, 0, 7); g.fill(); }
+  else if (game.night) { g.fillStyle = 'rgba(226, 222, 255, .3)'; g.beginPath(); g.arc(b.x, b.y, k === 'queen' ? 24 : 14, 0, 7); g.fill(); }
   drawBugShape(k, b.x, b.y, a, 1, wob, b.slow > 0, b.hitFlash > 0);
   if (b.hp < b.maxHp) {
     const w = k === 'queen' ? 40 : 22, y = b.y - (k === 'queen' ? 24 : 15);
@@ -181,12 +209,12 @@ function drawBug(b: Bug) {
 }
 function draw() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#2f4a26'; g.fillRect(0, 0, W, H);
+  g.fillStyle = game.night ? '#0e144a' : '#2f4a26'; g.fillRect(0, 0, W, H);
   worldTransform();
-  drawBoard();
+  drawBoard(); if (game.night) drawNight();
   // ghost of the gadget about to be built, and range circles
   const spot = state === 'play' ? (hover ?? (cursor.show ? cursor : null)) : null;
-  if (selected) ring((selected.cx + 0.5) * CELL, (selected.cy + 0.5) * CELL, statsOf(selected).range * CELL, 'rgba(255,255,255,.18)', 'rgba(255,255,255,.7)');
+  if (selected) ring((selected.cx + 0.5) * CELL, (selected.cy + 0.5) * CELL, game.stats(selected).range * CELL, 'rgba(255,255,255,.18)', 'rgba(255,255,255,.7)');
   if (spot && !selected) {
     const x = (spot.cx + 0.5) * CELL, y = (spot.cy + 0.5) * CELL, tw = game.towerAt(spot.cx, spot.cy);
     if (tw) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.strokeRect(spot.cx * CELL + 2, spot.cy * CELL + 2, CELL - 4, CELL - 4); }
@@ -251,7 +279,7 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 
-const BUG_PUFF: Record<BugKind, string> = { ant: '60,40,30', beetle: '46,122,106', snail: '180,100,58', wasp: '242,192,32', queen: '122,58,180' };
+const BUG_PUFF: Record<BugKind, string> = { ant: '60,40,30', beetle: '46,122,106', snail: '180,100,58', wasp: '242,192,32', queen: '122,58,180', moth: '230,220,255' };
 function handle() {
   for (const e of game.drain()) {
     switch (e.type) {
@@ -264,8 +292,10 @@ function handle() {
       case 'zap': fx.push({ kind: 'zap', x: 0, y: 0, pts: e.points, big: e.form === 1, age: 0, max: e.form === 1 ? 0.4 : 0.25 }); sfx('zap'); break;
       case 'pop': fx.push({ kind: 'puff', x: e.x, y: e.y, color: BUG_PUFF[e.bug], age: 0, max: 0.4 }); fx.push({ kind: 'text', x: e.x, y: e.y - 10, text: `+${e.reward}`, age: 0, max: 0.8 }); sfx('pop'); break;
       case 'leak': sfx('leak'); banner(e.bug === 'queen' ? 'The Queen ate 5 slices!' : `${BUGS[e.bug].name} ate a slice!`); break;
-      case 'wave': sfx('wave'); banner(game.wave % 5 === 0 ? `Wave ${e.n}: the Queen Beetle!` : `Wave ${e.n}`); lookAhead(e.n); break;
-      case 'waveClear': if (e.n < WAVES) { sfx('clear'); banner(`Wave ${e.n} cleared! +${e.bonus} 🪙`); lookAhead(e.n + 1); } break;
+      case 'wave': sfx('wave'); banner(e.n > WAVES ? `Night wave ${e.n - WAVES}` : e.n % 5 === 0 ? `Wave ${e.n}: the Queen Beetle!` : `Wave ${e.n}`); lookAhead(e.n); break;
+      case 'waveClear':
+        if (e.n > WAVES) { sfx('clear'); banner(`Night wave ${e.n - WAVES} cleared! +${e.bonus} 🪙`); lookAhead(e.n + 1); nightCleared(); }
+        else if (e.n < WAVES) { sfx('clear'); banner(`Wave ${e.n} cleared! +${e.bonus} 🪙`); lookAhead(e.n + 1); } break;
       case 'win': endGame(true); break;
       case 'lose': endGame(false); break;
     }
@@ -275,8 +305,8 @@ function hud() {
   $('lives').textContent = String(game.lives);
   $('lives-pill').classList.toggle('lives-low', game.lives <= 5);
   $('coins').textContent = String(game.coins);
-  $('wave').textContent = String(game.wave);
-  ($('next') as HTMLButtonElement).disabled = game.over || game.wave >= WAVES || game.spawning;
+  $('wave').textContent = game.night ? `🌙 ${nightWave()}` : String(game.wave); $('of').hidden = game.night;
+  ($('next') as HTMLButtonElement).disabled = game.over || (game.wave >= WAVES && !game.night) || game.spawning;
   for (const b of document.querySelectorAll<HTMLElement>('.tw')) b.classList.toggle('poor', game.coins < TOWERS[b.dataset.kind as TowerKind].levels[0].cost);
   if (selected) towerPanel();
   nextUp();
@@ -295,6 +325,7 @@ const BUG_NOTE: Partial<Record<BugKind, string>> = {
   beetle: '<b>Beetles</b> are coming. Their shells shrug off small hits, so use a <b>Catapult</b> or <b>Zapper</b>.',
   wasp: '<b>Wasps</b> are coming. They are very fast! <b>Honey</b> slows them down.',
   queen: 'The <b>Queen Beetle</b> is coming. Tough shell, and she eats 5 slices. Bring big hits.',
+  moth: '<b>Moths</b> are coming. They fly <b>straight over the grass</b> to the basket, not along the path!',
   snail: '<b>Snails</b> are coming. Slow and tough, and honey won\'t stick to them.',
 };
 const TOWER_NOTE: Record<TowerKind, string> = {
@@ -363,7 +394,7 @@ function goodSpots() {
 /** The bugs in the next wave, as pictures with counts. */
 let nextKey = '';
 function nextUp() {
-  const n = game.wave + 1, key = game.over || n > WAVES ? '' : String(n);
+  const n = game.wave + 1, key = game.over || (n > WAVES && !game.night) ? '' : String(n);
   if (key === nextKey) return; nextKey = key;
   const el = $('nextup'); el.hidden = !key; if (!key) return;
   const groups = waveGroups(n);
@@ -411,8 +442,8 @@ function towerPanel() {
   p.hidden = false;
   const t = selected, up = game.upgradeCost(t), poor = up !== null && game.coins < up;
   $('tp-name').textContent = t.level === 2 ? towerName(t) : `${towerName(t)} · level ${t.level + 1}`;
-  const S = statsOf(t);
-  const stat = (q: typeof S) => t.kind === 'honey' ? `slows ${Math.round(q.slow * 100)}%, range ${q.range}` : t.kind === 'zapper' ? `${q.damage} damage, jumps ${q.chain} bugs` : `${q.damage} damage${q.splash ? ' splash' : ''}, range ${q.range}`;
+  const S = game.stats(t), round = (n: number) => Math.round(n * 10) / 10;
+  const stat = (q: typeof S) => t.kind === 'honey' ? `slows ${Math.round(q.slow * 100)}%, range ${round(q.range)}` : t.kind === 'zapper' ? `${round(q.damage)} damage, jumps ${q.chain} bugs` : `${round(q.damage)} damage${q.splash ? ' splash' : ''}, range ${round(q.range)}`;
   $('tp-info').textContent = t.level === 2 ? TOWERS[t.kind].forms[t.form].blurb : t.level === 1 ? 'Last upgrade: pick one.' : `${stat(S)} → next: ${stat(TOWERS[t.kind].levels[1])}`;
   $('tp-forms').hidden = t.level !== 1;
   const key = `${t.id} ${t.level}`;
@@ -449,30 +480,83 @@ function buildBar() {
   });
   syncBar();
 }
+// ---------- the night picnic ----------
+/** Carry on after wave 15 with the same garden. It is kept, so the night can be tried again from here. */
+function stay() {
+  if (!game.stayForNight()) return;
+  store(`${K}.dusk.${mapIdx}`, JSON.stringify(game.save()));
+  begin(); nightCleared();
+}
+/** Pick a night up where it was left, or start it again from dusk. */
+function openNight(i: number, again = false) {
+  const g2 = (!again && Game.restore(MAPS[i], night(i))) || Game.restore(MAPS[i], dusk(i));
+  if (!g2) return start(i);
+  mapIdx = i; game = g2; plant(i);
+  begin(); if (game.treatsDue) nightCleared();
+}
+/** Between night waves: keep the garden as it is now, and offer a treat when one is due. */
+function nightCleared() {
+  if (nightWave() > bestNight(mapIdx)) store(`${K}.nights.${mapIdx}`, String(nightWave()));
+  keepNight();
+  if (game.treatsDue) offerTreat();
+}
+function keepNight() { if (game.night && !game.over && !game.waveRunning) store(`${K}.night.${mapIdx}`, JSON.stringify(game.save())); }
+let offered: TreatKind[] = [];
+function offerTreat() {
+  state = 'treat'; selected = null; towerPanel(); hud();
+  offered = game.offer(mapIdx + 1);
+  $('treat-title').textContent = nightWave() ? 'Pick a treat' : 'Night falls';
+  $('treat-text').textContent = nightWave() ? `Night wave ${nightWave()} cleared.` : 'The bugs come all night now. How long can you last? Pick a treat to start.';
+  $('treat-cards').innerHTML = offered.map((k, i) => { const have = game.treats[k] ?? 0; return `<button class="form treat" type="button" data-treat="${k}"><canvas width="88" height="88"></canvas><b>${TREATS[k].name}</b><span>${k === 'coins' ? `${treatCoins(game.wave)} coins right now` : TREATS[k].blurb}</span>${have && k !== 'slices' && k !== 'coins' ? `<em>You have ${have}</em>` : ''}<kbd>${i + 1}</kbd></button>`; }).join('');
+  $('treat-cards').querySelectorAll('canvas').forEach((c, i) => treatPicture(c, offered[i]));
+  show('treat');
+}
+function takeTreat(k: TreatKind) {
+  if (state !== 'treat' || !game.take(k)) return;
+  sfx('upgrade'); keepNight();
+  if (game.treatsDue) return offerTreat();
+  state = 'play'; hideAll(); last = performance.now(); hud();
+  if (k !== 'coins' && k !== 'slices') for (const t of game.towers) if (k === 'range' || t.kind === k) fx.push({ kind: 'ring', x: (t.cx + 0.5) * CELL, y: (t.cy + 0.5) * CELL, r: CELL, color: '255, 236, 150', big: true, age: 0, max: 0.8 });
+  banner(TREATS[k].name + '!');
+}
+function treatPicture(c: HTMLCanvasElement, k: TreatKind) {
+  if (isTower(k)) return picture(c, k, 2);
+  const cg = c.getContext('2d')!; cg.setTransform(2, 0, 0, 2, 0, 0);
+  if (k === 'range') { cg.fillStyle = '#fff3b0'; cg.beginPath(); cg.arc(22, 22, 14, 0, 7); cg.fill(); cg.globalCompositeOperation = 'destination-out'; cg.beginPath(); cg.arc(29, 17, 12, 0, 7); cg.fill(); cg.globalCompositeOperation = 'source-over'; return; }
+  cg.font = '28px system-ui'; cg.textAlign = 'center'; cg.textBaseline = 'middle'; cg.fillText(k === 'coins' ? '🪙' : '🥪', 22, 24);
+}
 // ---------- flow ----------
 function start(i = mapIdx) {
   mapIdx = i;
   game = new Game(MAPS[i]);
-  // a few flowers and stones on the grass
+  plant(i);
+  begin();
+}
+/** A few flowers and stones on the grass, the same ones every time. */
+function plant(i: number) {
   deco = [];
   let s = (i + 1) * 9973;
   const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   for (let cy = 0; cy < ROWS; cy++) for (let cx = 0; cx < COLS; cx++) if (game.canBuild(cx, cy) && r() < 0.22) deco.push({ cx, cy, kind: Math.floor(r() * 5) });
+}
+function begin() {
+  const i = mapIdx;
   state = 'play'; fast = false; selected = null; pick = 'squirt'; fx.length = 0;
   $('speed').classList.remove('on'); $('speed').setAttribute('aria-pressed', 'false');
   hideAll();
   $('hud').hidden = false; $('bar').hidden = false; $('nextup').hidden = false; nextKey = '-';
-  clearNotes(); step = seen.has('guide') ? 'done' : 'build';
+  clearNotes(); step = seen.has('guide') || game.night ? 'done' : 'build';
   if (step === 'build') say({ icon: 'squirt', text: 'Tap a <b>glowing spot</b> to build a Squirter.', secs: 1e9 });
   resize();
   syncBar(); towerPanel();
   setBusy(true);
-  banner(MAPS[i].name);
+  banner(game.night ? 'The night picnic' : MAPS[i].name);
   last = performance.now();
   hud();
 }
 function endGame(won: boolean) {
   state = 'over'; setBusy(false); selected = null; towerPanel();
+  if (game.night) return endNight();
   const st = game.stars, prevStars = stars(mapIdx), prevWave = bestWave(mapIdx);
   if (st > prevStars) store(`${K}.stars.${mapIdx}`, String(st));
   const reached = won ? WAVES : Math.max(0, game.wave - 1);
@@ -484,19 +568,34 @@ function endGame(won: boolean) {
     $('end-text').innerHTML = won
       ? `${MAPS[mapIdx].name}: all ${WAVES} waves stopped with ${game.lives} slice${game.lives === 1 ? '' : 's'} left. ${game.popped} bugs popped.<br>${st > prevStars && prevStars ? 'New best!' : st === 3 ? 'Perfect picnic!' : 'Keep 18 slices for 3 stars.'}`
       : `${MAPS[mapIdx].name}: you held out until wave ${game.wave}. ${game.popped} bugs popped.<br>Tip: catapults are great on corners, and honey slows big groups.`;
-    $('end-primary').textContent = won ? 'Play again' : 'Try again';
+    $('end-primary').textContent = won ? 'Stay for the night' : 'Try again'; endGo = won ? stay : () => start();
+    $('end-again').hidden = !won;
     $('bar').hidden = true; clearNotes();
     show('end');
   }, 900);
 }
-function pause() { if (state !== 'play') return; state = 'paused'; setBusy(false); show('paused'); }
+let endGo = () => start();
+function endNight() {
+  sfx('lose'); store(`${K}.night.${mapIdx}`, '');
+  const lasted = nightWave() - 1, best = bestNight(mapIdx);
+  setTimeout(() => {
+    $('end-title').textContent = 'The picnic is over!';
+    $('end-score').textContent = `🌙 ${lasted}`;
+    $('end-text').innerHTML = `${MAPS[mapIdx].name}: you cleared ${lasted} night wave${lasted === 1 ? '' : 's'}. ${game.popped} bugs popped.<br>${best > lasted ? `Your best is ${best}.` : lasted ? 'Your best night here!' : 'Moths skip the path, so put a gadget near the middle.'}`;
+    $('end-primary').textContent = 'Try the night again'; endGo = () => openNight(mapIdx, true);
+    $('end-again').hidden = true;
+    $('bar').hidden = true; clearNotes();
+    show('end');
+  }, 900);
+}
+function pause() { if (state !== 'play') return; state = 'paused'; keepNight(); $('restart').textContent = game.night ? 'Night from dusk' : 'Restart map'; setBusy(false); show('paused'); }
 function resume() { if (state !== 'paused') return; state = 'play'; setBusy(true); hideAll(); last = performance.now(); }
 
 // ---------- overlays ----------
-const OVERLAYS = ['menu', 'how', 'paused', 'end'];
+const OVERLAYS = ['menu', 'how', 'paused', 'treat', 'end'];
 function show(id: string) {
   for (const o of OVERLAYS) $(o).hidden = o !== id;
-  if (id === 'end') (document.activeElement as HTMLElement | null)?.blur();
+  if (id === 'end' || id === 'treat') (document.activeElement as HTMLElement | null)?.blur();
   else (($(id).querySelector('.primary') ?? $(id).querySelector('button')) as HTMLElement | null)?.focus({ preventScroll: true });
 }
 function hideAll() { for (const o of OVERLAYS) $(o).hidden = true; }
@@ -511,7 +610,8 @@ function openMenu() {
   game = new Game(MAPS[0]); deco = [];
   $('maps').innerHTML = MAPS.map((m, i) => {
     const st = stars(i), bw = bestWave(i);
-    return `<button class="map-btn" type="button" data-map="${i}"><svg viewBox="-8 -8 ${WW + 16} ${WH + 16}" aria-hidden="true"><rect x="-8" y="-8" width="${WW + 16}" height="${WH + 16}" rx="40" fill="#74bb52"/><polyline points="${new Game(m).path.map(p => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="#d6b07a" stroke-width="46" stroke-linejoin="round"/></svg><b>${m.name}</b><span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span><em>${bw ? (bw >= WAVES ? 'Cleared' : `Best: wave ${bw}`) : 'Not played'}</em></button>`;
+    const nb = bestNight(i), moon = dusk(i) ? `<button class="moon" type="button" data-night="${i}" aria-label="Night picnic, ${m.name}">🌙 ${night(i) ? 'Go on' : nb ? `Best ${nb}` : 'Night'}</button>` : '';
+    return `<div class="map-cell"><button class="map-btn" type="button" data-map="${i}"><svg viewBox="-8 -8 ${WW + 16} ${WH + 16}" aria-hidden="true"><rect x="-8" y="-8" width="${WW + 16}" height="${WH + 16}" rx="40" fill="#74bb52"/><polyline points="${new Game(m).path.map(p => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="#d6b07a" stroke-width="46" stroke-linejoin="round"/></svg><b>${m.name}</b><span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span><em>${bw ? (bw >= WAVES ? 'Cleared' : `Best: wave ${bw}`) : 'Not played'}</em></button>${moon}</div>`;
   }).join('');
   const total = MAPS.reduce((n, _, i) => n + stars(i), 0);
   $('records').textContent = total ? `Stars ${total}/9` : '';
@@ -519,6 +619,8 @@ function openMenu() {
   show('menu');
 }
 $('maps').addEventListener('click', e => {
+  const n = (e.target as HTMLElement).closest('[data-night]') as HTMLElement | null;
+  if (n) { unlock(); sfx('click'); return openNight(Number(n.dataset.night)); }
   const b = (e.target as HTMLElement).closest('[data-map]') as HTMLElement | null; if (!b) return;
   unlock(); sfx('click'); start(Number(b.dataset.map));
 });
@@ -529,9 +631,11 @@ click('play', () => { const i = MAPS.findIndex((_, m) => !stars(m)); start(i < 0
 click('how-close', openMenu);
 click('pause', pause);
 click('resume', resume);
-click('restart', () => start());
+click('restart', () => (game.night ? openNight(mapIdx, true) : start()));
 click('quit', openMenu);
-click('end-primary', () => start());
+click('end-primary', () => endGo());
+click('end-again', () => start());
+$('treat-cards').addEventListener('click', e => { const b = (e.target as HTMLElement).closest('[data-treat]') as HTMLElement | null; if (b) { unlock(); takeTreat(b.dataset.treat as TreatKind); } });
 click('end-secondary', openMenu);
 click('next', nextWave);
 click('speed', () => { fast = !fast; $('speed').classList.toggle('on', fast); $('speed').setAttribute('aria-pressed', String(fast)); });
@@ -552,6 +656,7 @@ cv.addEventListener('pointerdown', e => { unlock(); const c = cellAt(e); cursor.
 addEventListener('keydown', e => {
   unlock();
   const k = e.key.toLowerCase();
+  if (state === 'treat') { if (offered[Number(k) - 1]) takeTreat(offered[Number(k) - 1]); else if (k === 'escape') openMenu(); return; }
   if (state === 'play') {
     const moves: Record<string, [number, number]> = rot
       ? { arrowright: [0, -1], arrowleft: [0, 1], arrowdown: [1, 0], arrowup: [-1, 0] }
@@ -596,7 +701,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   get state() { return state; },
   get rot() { return rot; },
   get step() { return step; }, get spots() { return goodSpots(); },
-  start, tapCell, upgrade, choose, nextWave,
+  start, stay, openNight, tapCell, upgrade, choose, nextWave,
   toScreen(cx: number, cy: number) {
     const x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
     return rot ? { x: ox + WH * S - y * S, y: oy + x * S } : { x: ox + x * S, y: oy + y * S };
