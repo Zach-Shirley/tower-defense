@@ -192,3 +192,13 @@ html, body { margin: 0; height: 100%; background: #2f4a26; overflow: hidden; tou
 #end-again[hidden], #of[hidden] { display: none; }
 @media (max-width: 480px) { #treat .panel { padding: 18px 12px; } .treats { gap: 6px; } .treat { padding: 10px 5px; } .treat b { font-size: 13px; } }
 @media (max-height: 520px) { .treat { display: flex; text-align: center; padding: 8px; } .treat canvas { width: 44px; height: 44px; } .moon { min-height: 32px; } #menu .logo { font-size: 30px; } #menu .panel { gap: 5px; } }
+/* sideways phones: the gadget panel stands beside the garden, so it covers none of it */
+@media (max-height: 520px) and (min-width: 780px) {
+  .panel-tower, .panel-tower.up { left: auto; right: max(8px, env(safe-area-inset-right)); top: 56px; bottom: auto; transform: none; width: 160px; padding: 7px 8px; }
+  .panel-tower .row { flex-wrap: wrap; }
+  .panel-tower .row #tp-up { flex: 1 0 100%; }
+  .panel-tower .forms { grid-template-columns: 1fr; display: grid; }
+  .panel-tower .forms[hidden] { display: none; }
+  .panel-tower .form { grid-template-columns: 30px 1fr; column-gap: 6px; padding: 4px 6px; }
+  .panel-tower .form canvas { width: 30px; height: 30px; }
+}

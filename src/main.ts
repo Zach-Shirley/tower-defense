@@ -358,7 +358,7 @@ addEventListener('resize', placeTip);
 function clearNotes() { notes = []; note = null; noteLeft = 0; $('tip').hidden = true; }
 function tips(dt: number) {
   if (step === 'build' && game.towers.length && game.wave) { step = 'watch'; clearNotes(); }   // sent the wave before building
-  else if (step === 'build' && game.towers.length) { step = 'wave'; say({ icon: null, text: 'Nice! Build one more, or press <b>▶ Wave</b> when you\'re ready.', secs: 1e9 }, true); }
+  else if (step === 'build' && game.towers.length) { step = 'wave'; say({ icon: null, text: 'Nice! Build one more, or press <b>▶</b> to send the first wave.', secs: 1e9 }, true); }
   if (selected) { $('tip').hidden = true; return; }   // the gadget panel has the screen; notes wait for it
   if (note) $('tip').hidden = false;
   if (note && (noteLeft -= dt) <= 0) { note = null; $('tip').hidden = true; }
